@@ -1,0 +1,154 @@
+---
+// Before/after slider. Two real <img>, readable without JavaScript (shown one under the other);
+// with JavaScript they are stacked and a range input, usable from the keyboard, moves the split.
+// Optional variants: other "after" images for the same "before" (with and without a reference),
+// switched by buttons drawn on the photo, the default result first; an optional reference image
+// gets the last button and then fills the frame, the slider set aside.
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+
+interface Variant {
+	label: string;
+	image: ImageMetadata;
+	alt: string;
+}
+
+interface Props {
+	before: ImageMetadata;
+	after: ImageMetadata;
+	beforeAlt: string;
+	afterAlt: string;
+	/** Where the split starts, in percent of the width. */
+	start?: number;
+	/** `sizes` attribute for the responsive images. */
+	sizes?: string;
+	class?: string;
+	id?: string;
+	/** With variants: the name of the default "after" image, shown on its button. */
+	afterLabel?: string;
+	variants?: Variant[];
+	/** The reference image the model was given, shown full size by its own button. */
+	reference?: { image: ImageMetadata; alt: string };
+	/** Above the fold (the home page hero): load both images at once, the "before" first. */
+	priority?: boolean;
+	/** The labels are names (Fulla, Photoshop): captions keep their case. */
+	names?: boolean;
+}
+const { before, after, beforeAlt, afterAlt, start = 50, sizes = '(min-width: 1100px) 1000px, 100vw', class: cls, id, afterLabel = 'After', variants = [], reference, priority = false, names = false } = Astro.props;
+const switchable = variants.length > 0 || reference;
+const caption = (label: string) => `After, ${names ? label : label.toLowerCase()}`;
+const widths = [640, 1000, 1400, 1800].filter((w) => w <= after.width);
+const load = priority ? { loading: 'eager' as const, decoding: 'async' as const } : {};
+---
+
+<div class:list={['compare', 'not-content', cls]} data-compare style={`--pos: ${start}%`} id={id}>
+	<figure class="c-after"><Picture src={after} alt={afterAlt} widths={widths} sizes={sizes} formats={['avif', 'webp']} {...load} /><figcaption>{switchable ? caption(afterLabel) : 'After'}</figcaption></figure>
+	{variants.map((v, i) => <figure class="c-after c-alt" data-v={i + 1}><Picture src={v.image} alt={v.alt} widths={widths} sizes={sizes} formats={['avif', 'webp']} /><figcaption>{caption(v.label)}</figcaption></figure>)}
+	<figure class="c-before"><Picture src={before} alt={beforeAlt} widths={widths} sizes={sizes} formats={['avif', 'webp']} {...load} fetchpriority={priority ? 'high' : undefined} /><figcaption>Before</figcaption></figure>
+	{reference && <figure class="c-ref"><Picture src={reference.image} alt={reference.alt} widths={[640, 1000, 1400, 1800].filter((w) => w <= reference.image.width)} sizes={sizes} formats={['avif', 'webp']} /><figcaption>Reference</figcaption></figure>}
+	<span class="c-handle" aria-hidden="true"></span>
+	<span class="c-grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 7.5v9L4.5 12zM14.5 7.5v9l5-4.5z"></path></svg></span>
+	<input type="range" min="0" max="100" value={start} aria-label="Compare before and after" />
+	{switchable && (
+		<div class="c-variants" role="group" aria-label="Image shown" hidden>
+			<button type="button" data-v="0" aria-pressed="true">{afterLabel}</button>
+			{variants.map((v, i) => <button type="button" data-v={i + 1} aria-pressed="false">{v.label}</button>)}
+			{reference && <button type="button" data-v="ref" aria-pressed="false">Reference</button>}
+		</div>
+	)}
+</div>
+
+<style>
+	/* Without JavaScript: one image under the other, each labelled. */
+	.compare { position: relative; display: grid; gap: 8px; }
+	figure { margin: 0; position: relative; }
+	figure :global(img) { display: block; width: 100%; height: auto; }
+	figcaption { position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 4px; font-size: 12px; color: #fff; background: rgba(0, 0, 0, 0.55); }
+	.c-before { order: -1; }
+	.c-ref { order: 2; }
+	input, .c-handle, .c-grip { display: none; }
+
+	/* With JavaScript: stacked, the before image clipped at the split. */
+	.compare.is-live { display: block; overflow: hidden; touch-action: pan-y; }
+	.is-live figure { position: absolute; inset: 0; }
+	.is-live .c-after { position: relative; }
+	.is-live .c-alt { position: absolute; visibility: hidden; }
+	.is-live .c-alt.on { visibility: visible; }
+	/* The reference fills the frame, whole, over everything; the slider is set aside. */
+	.is-live .c-ref { visibility: hidden; background: var(--f-board); }
+	.is-live .c-ref :global(img) { object-fit: contain; }
+	.is-live.show-ref .c-ref { visibility: visible; }
+	.is-live.show-ref .c-handle, .is-live.show-ref .c-grip, .is-live.show-ref input { display: none; }
+	.is-live figure :global(img) { height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+	.is-live .c-before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+	/* Live labels sit in the bottom corners: "Before" is clipped with its image, the others are
+	   uncovered with theirs, so a label is only seen on the side that shows its picture. */
+	.is-live figcaption { top: auto; bottom: 10px; pointer-events: none; }
+	.is-live .c-after figcaption { left: auto; right: 10px; }
+	.is-live .c-alt:not(.on) figcaption { display: none; }
+	.cap-b-off .c-before figcaption, .cap-a-off .c-after figcaption { visibility: hidden; }
+	.is-live input { display: block; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; appearance: none; -webkit-appearance: none; }
+	.is-live .c-handle { display: block; position: absolute; top: 0; bottom: 0; left: var(--pos); width: 0; pointer-events: none; }
+	/* The handle: a line and a round grip with two arrows that say "drag sideways". It turns blue
+	   while it is held or has the keyboard focus: blue marks what is being handled. */
+	.c-handle::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3); }
+	/* The grip follows the line but stays whole inside the frame, even with the split at an edge. */
+	.is-live .c-grip { display: grid; }
+	.c-grip { position: absolute; top: 50%; left: clamp(0px, calc(var(--pos) - 21px), calc(100% - 42px)); pointer-events: none; width: 42px; height: 42px; margin-top: -21px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #1c1c1c; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 3px 12px rgba(0, 0, 0, 0.45); }
+	.c-grip svg { width: 24px; height: 24px; fill: currentColor; }
+	.compare:has(input:active) .c-handle::before, .compare:has(input:focus-visible) .c-handle::before { background: var(--f-blue); }
+	.compare:has(input:active) .c-grip, .compare:has(input:focus-visible) .c-grip { background: var(--f-blue); }
+	.compare:has(input:focus-visible) .c-grip { outline: 2px solid var(--f-blue); outline-offset: 3px; }
+	/* The variant switch, on the photo, above the slider's input. */
+	.c-variants { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; flex-wrap: wrap; gap: 2px; max-width: calc(100% - 20px); padding: 3px; border-radius: 18px; background: rgba(24, 24, 24, 0.8); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+	.c-variants[hidden] { display: none; }
+	.c-variants button { padding: 6px 12px; border: 0; border-radius: 999px; background: none; color: #e6e6e6; font: 600 13px/1 var(--f-sans); cursor: pointer; }
+	.c-variants button:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+	.c-variants button[aria-pressed='true'] { background: var(--f-ink); color: #1c1c1c; }
+	@media (prefers-reduced-motion: no-preference) {
+		.compare.is-animating .c-before { transition: clip-path 0.9s cubic-bezier(0.6, 0, 0.2, 1); }
+		.compare.is-animating .c-handle, .compare.is-animating .c-grip { transition: left 0.9s cubic-bezier(0.6, 0, 0.2, 1); }
+	}
+</style>
+
+<script>
+	document.querySelectorAll<HTMLElement>('[data-compare]').forEach((el) => {
+		const range = el.querySelector('input')!;
+		// A label is hidden when its side of the split is too narrow to hold it whole.
+		const fits = (cap: HTMLElement | null, room: number) => !cap || room >= cap.offsetWidth + 20;
+		const set = () => {
+			el.style.setProperty('--pos', range.value + '%');
+			const x = (el.clientWidth * Number(range.value)) / 100;
+			const after = el.querySelector<HTMLElement>('.c-alt.on figcaption') ?? el.querySelector<HTMLElement>('.c-after figcaption');
+			el.classList.toggle('cap-b-off', !fits(el.querySelector('.c-before figcaption'), x));
+			el.classList.toggle('cap-a-off', !fits(after, el.clientWidth - x));
+		};
+		el.classList.add('is-live');
+		set();
+		range.addEventListener('input', set);
+		addEventListener('resize', set);
+		const switcher = el.querySelector<HTMLElement>('.c-variants');
+		if (switcher) {
+			const buttons = [...switcher.querySelectorAll('button')];
+			buttons.forEach((b) =>
+				b.addEventListener('click', () => {
+					buttons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+					el.classList.toggle('show-ref', b.dataset.v === 'ref');
+					if (b.dataset.v !== 'ref') el.querySelectorAll('.c-alt').forEach((f) => f.classList.toggle('on', f.getAttribute('data-v') === b.dataset.v));
+					set();
+				}),
+			);
+			switcher.hidden = false;
+			// Hidden images are neither loaded nor decoded until shown, so the frame went blank for
+			// a moment on the first switch: load and decode them once the slider comes into view.
+			new IntersectionObserver((entries, io) => {
+				if (!entries.some((e) => e.isIntersecting)) return;
+				el.querySelectorAll<HTMLImageElement>('.c-alt img, .c-ref img').forEach((img) => {
+					img.loading = 'eager';
+					img.decode().catch(() => {});
+				});
+				io.disconnect();
+			}).observe(el);
+		}
+	});
+</script>

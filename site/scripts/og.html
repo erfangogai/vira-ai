@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- Source of public/og.jpg (1200 × 630), the picture shown when a link to the site is shared:
+     the headline on the left, the A1 example on the right (before on the left of the split,
+     the boat in its selection; after on the right). Rebuild: see scripts/og.sh. -->
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: H; src: url(../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
+html, body { margin: 0; width: 1200px; height: 630px; background: #1e1e1e; font-family: H, sans-serif; color: #f0f0f0; overflow: hidden; }
+.text { position: absolute; left: 0; top: 0; width: 520px; height: 630px; box-sizing: border-box; padding: 64px 44px 60px 64px; display: flex; flex-direction: column; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 16px; font-weight: 800; font-size: 40px; letter-spacing: -0.02em; }
+.brand svg { width: 50px; height: 50px; }
+h1 { margin: 0; font-size: 56px; line-height: 1.02; font-weight: 800; letter-spacing: -0.03em; }
+p { margin: 0; font-size: 26px; color: #bdbdbd; }
+
+/* The photo panel. Crop of the 1800 × 1200 A1 images: x 750 to 1650, y 230 to 1063 (scale 680/900). */
+.photo { --s: 0.75556; --cx: 750px; --cy: 230px; position: absolute; right: 0; top: 0; width: 680px; height: 630px; overflow: hidden; }
+.photo img { position: absolute; width: calc(1800px * var(--s)); height: calc(1200px * var(--s)); left: calc(0px - var(--cx) * var(--s)); top: calc(0px - var(--cy) * var(--s)); }
+/* The boat's selection (A1: left 54.2 %, top 42.8 %, width 17.6 %, height 20.3 % of the photo). */
+.ants { position: absolute; left: calc((975.6px - var(--cx)) * var(--s)); top: calc((513.6px - var(--cy)) * var(--s)); width: calc(316.8px * var(--s)); height: calc(243.6px * var(--s)); }
+.ants svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.ants rect { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.ants .w { stroke: #fff; }
+.ants .k { stroke: #000; stroke-dasharray: 7 7; }
+/* The split, through the middle of the selection; the selection drawn over both sides. */
+.before { position: absolute; inset: 0; clip-path: inset(0 calc(680px - var(--x)) 0 0); }
+.photo { --x: calc((975.6px - var(--cx) + 158.4px) * var(--s)); }
+.handle { position: absolute; top: 0; bottom: 0; left: var(--x); width: 0; }
+.handle::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.handle::after { content: ''; position: absolute; top: 78%; left: -20px; width: 40px; height: 40px; margin-top: -20px; border-radius: 8px; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+.tag { position: absolute; bottom: 20px; padding: 5px 12px; border-radius: 6px; font-size: 20px; font-weight: 600; color: #fff; background: rgba(0, 0, 0, 0.6); }
+.tag.l { left: 20px; }
+.tag.r { right: 20px; }
+</style></head>
+<body>
+<div class="text">
+<div class="brand"><svg viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="6" fill="none" stroke="#f0f0f0" stroke-width="3.5" stroke-dasharray="7 5" stroke-linecap="round"/><path d="M14 33c8-4 14-4 22-1s10 3 14 1v14a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#f0f0f0"/><path d="M24 15l1.8 5.2L31 22l-5.2 1.8L24 29l-1.8-5.2L17 22l5.2-1.8z" fill="#f0f0f0"/></svg>Fulla</div>
+<h1>Generative fill in Photoshop. Pay only for the images you make.</h1>
+<p>A free Photoshop plugin.<br>fulla.dppst.com</p>
+</div>
+<div class="photo">
+<img src="../src/assets/examples/a1-apres.jpg" alt="">
+<div class="before"><img src="../src/assets/examples/a1-avant.jpg" alt=""></div>
+<div class="ants"><svg preserveAspectRatio="none" viewBox="0 0 100 100"><rect class="w" width="100" height="100"/><rect class="k" width="100" height="100"/></svg></div>
+<span class="handle"></span>
+<span class="tag l">Before</span><span class="tag r">After</span>
+</div>
+</body></html>

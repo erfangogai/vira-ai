@@ -1,0 +1,11 @@
+dist/
+dist-marketplace/
+node_modules/
+.wrangler/
+key.txt
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+test-results/

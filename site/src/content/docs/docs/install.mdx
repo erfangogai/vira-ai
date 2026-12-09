@@ -1,0 +1,43 @@
+---
+title: Install
+description: Install the Fulla plugin in Photoshop 25.0 or later on Windows or macOS, with the Creative Cloud app or with the Windows installer.
+# Tab and share title, richer than the page heading for search results.
+head:
+  - tag: title
+    content: "Install Fulla, the generative fill plugin for Photoshop"
+  - tag: meta
+    attrs: { property: og:title, content: "Install Fulla, the generative fill plugin for Photoshop" }
+---
+import AskAssistant from '../../../components/AskAssistant.astro';
+import AutoDownload from '../../../components/AutoDownload.astro';
+
+<AutoDownload />
+
+Fulla runs in **Photoshop 25.0 or later** (Help > About Photoshop shows your version; on macOS, Photoshop > About Photoshop), on Windows and macOS. Install it with the Creative Cloud app; the Windows installer is there for computers where that isn't possible.
+
+## With the Creative Cloud app (Windows and macOS)
+
+1. Download [fulla.ccx](https://github.com/toorop/fulla/releases/latest/download/fulla.ccx), the latest version.
+2. Double-click it. Creative Cloud says the plugin comes from a third-party developer: click **OK**. The first time you install such a plugin, Windows may ask for administrator permission.
+3. In Photoshop, open **Plugins > Fulla**.
+
+No administrator rights on this computer? Use the Windows installer below.
+
+## Without the Creative Cloud app or administrator rights (Windows)
+
+1. Download [fulla-windows.zip](https://github.com/toorop/fulla/releases/latest/download/fulla-windows.zip), the latest version, and unzip it.
+2. Close Photoshop.
+3. Double-click **Install Fulla.bat**. No admin rights are needed.
+4. Start Photoshop and open **Plugins > Fulla**.
+
+### What the Windows installer changes
+
+- It copies the plugin to `%APPDATA%\Adobe\UXP\Plugins\External\io.github.toorop.fulla`.
+- It adds one entry to Photoshop's plugin list, `%APPDATA%\Adobe\UXP\PluginsInfo\v1\PS.json`, after saving a backup copy next to it. Other plugins are left untouched.
+- **Uninstall Fulla.bat** removes both again.
+
+## Next step
+
+[Connect an AI service](/docs/first-run/), so Fulla can make images.
+
+<AskAssistant task="install Fulla in Photoshop" />

@@ -1,0 +1,12 @@
+{
+  "name": "vira-ai",
+  "version": "0.1.28",
+  "private": true,
+  "description": "Photoshop 25+ generative editing through a custom image gateway, including 9Router.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "package": "node scripts/package.js",
+    "source": "node scripts/package.js --source"
+  }
+}

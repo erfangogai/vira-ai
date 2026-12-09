@@ -1,0 +1,518 @@
+/* Follows Photoshop's own theme (light/dark) through the host variables. */
+body {
+  margin: 0;
+  color: var(--uxp-host-text-color, #e5e5e5);
+  background-color: var(--uxp-host-background-color, #323232);
+  font-size: 12px;
+  overflow: hidden;
+}
+
+* { box-sizing: border-box; }
+
+/* The app fills the panel exactly, so a page can pin the prompt box at the bottom and scroll the
+   rest (positioned rather than height: 100%, which UXP panels don't always resolve). */
+#app {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+#app > * + *,
+.scroll > * + *,
+.promptbox > * + * {
+  margin-top: 10px;
+}
+
+/* A page takes the height left under the tabs, and no more: with a basis of 0 its content can't
+   squeeze the tabs (UXP shrinks every flex child when one asks for more than there is). */
+.page {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* In Photoshop 25 a non-scrolling prompt can consume the entire short panel. Keep one scroll
+   owner per tab so the form's final buttons and the generation controls stay reachable. */
+.page > * { flex-shrink: 0; }
+#page-generate { padding-right: 2px; }
+#genScroll { flex: 0 0 auto; overflow: visible; margin-top: 8px; margin-right: 0; padding-right: 0; }
+
+#generationTabs { flex-shrink: 0; }
+.panel-tabs {
+  display: flex;
+  flex-direction: row;
+}
+.panel-tab {
+  padding: 4px 2px 6px;
+  margin-right: 16px;
+  border-bottom: 2px solid transparent;
+  color: var(--uxp-host-text-color-secondary, #b8b8b8);
+  cursor: pointer;
+}
+.panel-tab:hover,
+.panel-tab[aria-selected="true"] {
+  color: var(--uxp-host-text-color, #e5e5e5);
+}
+.panel-tab[aria-selected="true"] {
+  border-bottom-color: var(--uxp-host-text-color, #e5e5e5);
+}
+
+/* Scrolls when the panel is smaller than its content; never pushes the prompt box out. It reaches
+   into the panel's right padding so its scroll bar sits there instead of over the content. */
+.scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  margin-right: 0;
+  padding-right: 6px;
+}
+
+/* Children keep their height and overflow, instead of being squeezed to fit. */
+.scroll > * {
+  flex-shrink: 0;
+}
+
+.promptbox {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+}
+
+.promptbox > #prompt { margin-top: 4px; }
+
+.page > .scroll {
+  margin-top: 10px;
+}
+
+/* UXP clips a page's last pixel row: without this the prompt box loses its bottom border. */
+.page {
+  padding-bottom: 2px;
+}
+
+/* Under the prompt: the resize handle, then one row of buttons (wraps only in a very narrow panel). */
+.promptbox > .grip-row {
+  margin-top: 0;
+}
+
+.grip-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
+.grip {
+  padding: 2px;
+  cursor: ns-resize;
+}
+
+#modelChip {
+  min-width: 0;
+}
+
+#modelChip .obtn-in {
+  min-width: 0;
+}
+
+#modelName {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Outlined buttons, like Adobe's Generative Fill bar. The outline is the outer box's background
+   showing through a 1 px gap: UXP doesn't always draw a div's bottom border. */
+.obtn {
+  padding: 1px;
+  border-radius: 5px;
+  background-color: var(--uxp-host-text-color-secondary, #9a9a9a);
+  cursor: pointer;
+}
+
+.obtn:hover {
+  background-color: var(--uxp-host-text-color);
+}
+
+.obtn[disabled] {
+  opacity: 0.5;
+}
+
+.obtn-in {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background-color: var(--uxp-host-background-color, #323232);
+}
+
+.obtn-in .ico {
+  margin-right: 5px;
+}
+
+.badge {
+  padding: 0 4px;
+  margin-right: 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  background-color: rgba(128, 128, 128, 0.35);
+}
+
+.caret {
+  margin-left: 6px;
+  color: var(--uxp-host-text-color-secondary);
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+/* Hand-built floating menu (UXP has no searchable picker): opens over the scrolling area, above
+   the prompt box, and its list scrolls. Built on open and removed on close. */
+.menu {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  background-color: var(--uxp-host-background-color);
+}
+
+/* Settings popup: one row of buttons per setting. Rows keep their height and the popup scrolls
+   instead (inside the floating column they would shrink). */
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.sheet-body > *,
+.opt > * {
+  flex-shrink: 0;
+}
+
+.opt {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 2px;
+}
+
+.opt + .opt {
+  margin-top: 6px;
+}
+
+.opt-title {
+  margin-bottom: 4px;
+}
+
+.opt .hint {
+  margin-top: 4px;
+}
+
+.seg {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.opt-choice { min-width: 40px; margin-right: 4px; margin-bottom: 4px; }
+.opt-choice[aria-pressed="true"] { background-color: rgba(55, 142, 240, 0.24); border-radius: 16px; }
+.menu-list {
+  overflow-y: auto;
+  margin-top: 6px;
+}
+
+.menu-group {
+  padding: 6px 6px 2px;
+  font-size: 11px;
+  color: var(--uxp-host-text-color-secondary);
+}
+
+.menu-item {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background-color: var(--uxp-host-widget-hover-background-color);
+}
+
+.menu-item .check {
+  width: 16px;
+  flex: 0 0 auto;
+}
+
+.menu-item .note {
+  color: var(--uxp-host-text-color-secondary);
+  margin-left: 8px;
+}
+
+.menu-empty {
+  padding: 6px;
+  color: var(--uxp-host-text-color-secondary);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.row > * + * {
+  margin-left: 6px;
+}
+
+.row { min-width: 0; }
+.row > * { min-width: 0; }
+#refsChip { flex: 0 0 auto; margin-left: 6px; }
+#refsChip .obtn-in { min-height: 28px; }
+.generate-row { display: flex; flex-direction: row; align-items: center; margin-top: 8px; }
+#generate { width: auto; min-width: 0; min-height: 32px; flex: 1 1 0; }
+.result-actions { justify-content: space-between; }
+.result-actions > sp-button { flex: 1 1 0; min-width: 0; }
+#generationOptions[aria-disabled="true"] { opacity: 0.55; }
+.provider-form { padding-bottom: 20px; min-width: 0; }
+.provider-form > * { flex-shrink: 0; }
+.provider-form label { margin-top: 12px; }
+.provider-form sp-button { width: 100%; min-height: 32px; }
+.provider-form .hint, .status { white-space: normal; overflow-wrap: break-word; }
+#customModels { height: 100px; min-height: 100px; }
+#providerStatus { margin-top: 10px; }
+
+sp-picker,
+sp-textfield,
+sp-textarea {
+  width: 100%;
+}
+
+#prompt {
+  height: 72px;
+}
+
+#prompt, #systemPrompt {
+  direction: rtl;
+  text-align: right;
+}
+
+#systemPrompt { height: 96px; }
+
+.status {
+  color: var(--uxp-host-text-color-secondary);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  background-color: rgba(128, 128, 128, 0.12);
+  border-radius: 6px;
+}
+
+.card > * + * {
+  margin-top: 6px;
+}
+.card > #status { margin-top: 4px; }
+
+.run-progress { min-height: 18px; }
+.run-bar {
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: rgba(128, 128, 128, 0.38);
+}
+.run-bar-fill {
+  width: 28%;
+  height: 5px;
+  border-radius: 3px;
+  background-color: #378ef0;
+}
+#runTime { width: 36px; text-align: right; }
+
+.status.error {
+  color: #e34850;
+}
+
+/* Error details: a read-only field the user can select and copy. */
+.details {
+  height: 110px;
+  font-size: 11px;
+}
+
+.hint {
+  color: var(--uxp-host-text-color-secondary);
+  font-size: 11px;
+}
+
+sp-textfield, sp-textarea, sp-picker { flex-shrink: 0; min-width: 0; }
+
+.thumbs {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/* Variations, up to four in a row. The chosen one is framed by a blue background showing through
+   a 2 px gap (UXP drops some bottom borders). */
+.thumb {
+  width: calc(25% - 4px);
+  margin: 2px;
+  padding: 2px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.thumb.active {
+  background-color: #378ef0;
+}
+
+.thumb img {
+  width: 100%;
+  display: block;
+}
+
+#thumbs { flex-wrap: nowrap; }
+#thumbs .thumb { flex: 1 1 0; width: auto; margin: 0; }
+#thumbs .thumb + .thumb { margin-left: 6px; }
+#thumbs .result-frame {
+  background-color: var(--uxp-host-background-color, #323232);
+  border-radius: 3px;
+}
+#thumbs img { height: 72px; object-fit: contain; }
+
+/* Providers tab: one row per provider. */
+.prow {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+
+.prow > * + * {
+  margin-top: 6px;
+}
+
+.prow-head {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pstate {
+  color: var(--uxp-host-text-color-secondary);
+}
+
+.pstate.on {
+  color: #2d9d78;
+}
+
+.padd {
+  display: flex;
+  flex-direction: column;
+}
+
+.padd .row sp-textfield {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.pmsg {
+  min-height: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.stack > * + * {
+  margin-top: 8px;
+}
+
+.row.code sp-textfield {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+/* Reference images: how many on the button, then the popup (main.js fillRefs). */
+.count {
+  margin-left: 4px;
+}
+
+.refs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 6px;
+}
+
+.refs-empty .hint {
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* Each reference: its number top left (what the prompt calls it), a cross top right. */
+.thumb.ref {
+  position: relative;
+  cursor: default;
+}
+
+.thumb.ref.off {
+  opacity: 0.4;
+}
+
+.ref-num,
+.ref-x {
+  position: absolute;
+  top: 4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  color: #ffffff;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.ref-num {
+  left: 4px;
+}
+
+.ref-x {
+  right: 4px;
+  cursor: pointer;
+}
+
+#refsLimit {
+  margin-top: 4px;
+}
+
+.refs-actions {
+  margin-top: 10px;
+}
+
+#refsMsg {
+  margin-top: 8px;
+}

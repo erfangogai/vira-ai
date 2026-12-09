@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="app">
+      <div id="generationTabs">
+        <nav class="panel-tabs" role="tablist" aria-label="Fulla">
+          <div id="tab-generate" class="panel-tab" role="tab" tabindex="0" aria-selected="true" aria-controls="page-generate">Generate</div>
+          <div id="tab-options" class="panel-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="page-options">Options</div>
+        </nav>
+        <sp-divider size="small"></sp-divider>
+      </div>
+
+      <!-- The prompt box on top (like Adobe's Properties panel), the last run below it; extra panel
+           height stays empty at the bottom. -->
+      <section id="page-generate" class="page" role="tabpanel" aria-labelledby="tab-generate">
+      <div id="promptBox" class="promptbox">
+        <label id="promptLabel" class="hint" for="prompt">Prompt (optional)</label>
+        <sp-textarea id="prompt" dir="rtl" aria-labelledby="promptLabel"></sp-textarea>
+        <!-- Drag to make the prompt taller or shorter (main.js remembers the height). -->
+        <div class="grip-row"><div id="promptGrip" class="grip"><img src="icons/grip.svg" width="10" height="10" /></div></div>
+        <div class="generate-row">
+          <sp-button id="generate" variant="cta">Generate</sp-button>
+          <div id="refsChip" class="obtn" title="Reference images"><div class="obtn-in"><img src="icons/image.svg" width="16" height="16" /><span id="refsCount" class="count" hidden></span></div></div>
+        </div>
+      </div>
+
+      <div id="genScroll" class="scroll">
+      <section id="noProvider" class="stack" hidden>
+        <div class="hint">Open Provider settings from the panel menu to connect an image model.</div>
+      </section>
+
+      <!-- The last run, filled by main.js: running, done, or failed. -->
+      <div id="runCard" class="card" hidden>
+        <div id="runProgress" class="row run-progress" role="status" aria-label="Generating" hidden>
+          <div id="runBar" class="run-bar grow" aria-hidden="true"><div id="runBarFill" class="run-bar-fill"></div></div>
+          <span id="runTime" aria-live="off">0 s</span>
+        </div>
+        <section id="results" hidden>
+          <div id="thumbs" class="thumbs"></div>
+        </section>
+        <div id="resultActions" class="row result-actions" hidden>
+          <sp-button id="runDiscard" variant="secondary">Discard</sp-button>
+          <sp-button id="runRetry" variant="secondary" title="Use the previous prompt and selection">Retry</sp-button>
+          <sp-button id="runDone" variant="primary">Done</sp-button>
+        </div>
+        <div id="status" class="status" aria-live="polite"></div>
+        <!-- After a provider or Photoshop error: the technical details (also selectable, to copy by
+             hand), and Report a bug, which opens the same details pre-filled in a GitHub issue. -->
+        <div id="details" class="stack" hidden>
+          <div class="row">
+            <div id="detailsToggle" class="obtn"><div class="obtn-in">Details</div></div>
+            <div id="reportBug" class="obtn"><div class="obtn-in"><img class="ico" src="icons/external.svg" width="12" height="12" /><span>Report a bug</span></div></div>
+          </div>
+          <textarea id="detailsText" class="details" readonly hidden></textarea>
+        </div>
+      </div>
+      </div>
+      </section>
+
+      <section id="page-options" class="page scroll" role="tabpanel" aria-labelledby="tab-options" hidden>
+        <div class="stack">
+          <label for="modelChip">Image model</label>
+          <div id="modelChip" class="obtn"><div class="obtn-in"><span id="modelBadge" class="badge"></span><span id="modelName" class="grow"></span><span class="caret">▾</span></div></div>
+          <div id="generationOptions"></div>
+          <label id="systemPromptLabel" for="systemPrompt">System prompt (optional)</label>
+          <sp-textarea id="systemPrompt" dir="rtl" aria-labelledby="systemPromptLabel" aria-describedby="systemPromptHint"></sp-textarea>
+          <div id="systemPromptHint" class="hint">Saved automatically and added to every image request.</div>
+        </div>
+      </section>
+
+      <section id="page-providers" class="page scroll" hidden>
+        <div class="provider-form stack">
+          <sp-heading size="XS">Provider settings</sp-heading>
+          <sp-button id="closeProvider" variant="secondary">Back</sp-button>
+          <div class="hint">Connect your own 9Router or an OpenAI-compatible image editing API.</div>
+          <label for="customName">Provider name</label>
+          <sp-textfield id="customName" placeholder="My image server"></sp-textfield>
+          <label for="customUrl">Base URL</label>
+          <sp-textfield id="customUrl" placeholder="http://localhost:20128/v1"></sp-textfield>
+          <div class="hint">Paste the root URL or the /v1 address. For a server on this computer, use localhost.</div>
+          <label for="customProtocol">API format</label>
+          <sp-picker id="customProtocol">
+            <sp-menu slot="options">
+              <sp-menu-item value="9router">9Router — Images generations</sp-menu-item>
+              <sp-menu-item value="openai-json">OpenAI — Images edits (JSON)</sp-menu-item>
+            </sp-menu>
+          </sp-picker>
+          <label for="customKey">API key (optional)</label>
+          <sp-textfield id="customKey" type="password"></sp-textfield>
+          <div id="customKeyState" class="hint"></div>
+          <sp-button id="clearCustomKey" variant="secondary" hidden>Remove saved key</sp-button>
+          <sp-button id="testCustom" variant="secondary">Test connection / Load models</sp-button>
+          <label for="customModels">Image model IDs — one per line</label>
+          <sp-textarea id="customModels"></sp-textarea>
+          <div class="hint">Choose a model that supports image editing. Some 9Router model adapters ignore masks or additional images.</div>
+          <sp-button id="saveCustom" variant="cta">Save provider</sp-button>
+          <div id="providerStatus" class="status" hidden aria-live="polite"></div>
+          <div class="hint">Keys are stored in Photoshop secure storage. Changing the server address clears the old key unless you enter a replacement.</div>
+        </div>
+      </section>
+    </main>
+    <script src="main.js"></script>
+  </body>
+</html>

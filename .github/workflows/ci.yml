@@ -1,0 +1,80 @@
+name: ci
+
+on:
+  # The website (site/) is built and deployed by Cloudflare Workers Builds; a change there alone
+  # doesn't need the plugin's tests.
+  pull_request:
+    paths-ignore: ['site/**']
+  push:
+    branches: [main]
+    paths-ignore: ['site/**']
+  # release.yml runs these same checks before it builds a release.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - name: Package builds and leaves the self-test out
+        run: |
+          npm run package
+          node -e "const z=require('fs').readFileSync('dist/vira-ai-'+require('./package.json').version+'.ccx');if(z.includes('selftest.js'))throw new Error('selftest.js shipped in the .ccx');console.log('ccx ok,',z.length,'bytes')"
+
+  installer:
+    name: installer (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install into a scratch profile, check the registry entry, uninstall
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "appdata"
+          New-Item -ItemType Directory -Force "$root\Adobe\UXP\PluginsInfo\v1" | Out-Null
+          # an existing plugin entry the installer must keep (built as an object so the JSON escaping is right)
+          @{ plugins = @(@{ pluginId = "com.other"; name = "Other"; path = '$localPlugins\External\com.other'; status = "enabled"; type = "uxp"; versionString = "1.0.0" }) } | ConvertTo-Json -Depth 5 | Set-Content "$root\Adobe\UXP\PluginsInfo\v1\PS.json" -Encoding ascii
+          powershell -NoProfile -ExecutionPolicy Bypass -File installer/install.ps1 -Source plugin -AppDataRoot $root
+          $info = Get-Content "$root\Adobe\UXP\PluginsInfo\v1\PS.json" -Raw | ConvertFrom-Json
+          $mine = @($info.plugins | Where-Object pluginId -eq "io.github.toorop.fulla")
+          if ($mine.Count -ne 1) { throw "expected one Fulla entry, got $($mine.Count)" }
+          if ($mine[0].path -ne '$localPlugins\External\io.github.toorop.fulla') { throw "path must use backslashes, got $($mine[0].path)" }
+          if (-not (@($info.plugins | Where-Object pluginId -eq "com.other"))) { throw "installer dropped another plugin" }
+          if (-not (Test-Path "$root\Adobe\UXP\Plugins\External\io.github.toorop.fulla\manifest.json")) { throw "plugin files missing" }
+          $bytes = [IO.File]::ReadAllBytes("$root\Adobe\UXP\PluginsInfo\v1\PS.json")
+          if ($bytes[0] -eq 0xEF) { throw "PS.json written with a BOM" }
+          # An id that is not a plain name is refused before anything is deleted.
+          $PSNativeCommandUseErrorActionPreference = $false
+          foreach ($bad in @("..", "")) {
+            powershell -NoProfile -ExecutionPolicy Bypass -File installer/uninstall.ps1 -Id $bad -AppDataRoot $root
+            if ($LASTEXITCODE -eq 0) { throw "uninstall accepted the id '$bad'" }
+          }
+          if (-not (Test-Path "$root\Adobe\UXP\Plugins\External\io.github.toorop.fulla\manifest.json")) { throw "a refused id deleted files" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File installer/uninstall.ps1 -AppDataRoot $root
+          $after = Get-Content "$root\Adobe\UXP\PluginsInfo\v1\PS.json" -Raw | ConvertFrom-Json
+          if (@($after.plugins | Where-Object pluginId -eq "io.github.toorop.fulla").Count) { throw "uninstall left the entry" }
+          if (Test-Path "$root\Adobe\UXP\Plugins\External\io.github.toorop.fulla") { throw "uninstall left files" }
+          "installer ok"
+
+  ci:
+    name: ci
+    if: always()
+    needs: [unit, installer]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if [ "${{ needs.unit.result }}" != "success" ] || [ "${{ needs.installer.result }}" != "success" ]; then
+            echo "unit: ${{ needs.unit.result }}, installer: ${{ needs.installer.result }}"; exit 1
+          fi
